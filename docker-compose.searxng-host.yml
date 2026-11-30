@@ -1,0 +1,4 @@
+services:
+  searxng:
+    ports:
+      - "127.0.0.1:${SEARXNG_HOST_PORT:-8090}:8080"
