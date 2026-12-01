@@ -1,7 +1,0 @@
-# Florence — membership and daily chat quota
-
-Open Admin → Users. New and legacy accounts are Regular by default. Initial defaults: Regular 50, Premium 500 chat requests per rolling 24 hours. Admins retain unlimited access. Existing positive legacy limits are preserved as individual overrides; legacy zero limits inherit the new plan default. To preserve unlimited for a particular account, select Unlimited explicitly.
-
-Use Default daily limits to change both plans; tick Replace all individual limits only if existing overrides should be removed. Expand a user row to choose Regular/Premium and Plan default, Custom or Unlimited, then Save membership. Search by username or membership. The list shows usage and effective cap. User bar shows membership on login/reload.
-
-Quota is charged when a chat or chat_stream request passes model checks, before generation; failed or interrupted generation after admission still counts. Quota events are persisted in data/auth.json, not chat history, and expire after 24 hours. This is a chat-request quota, not token billing or a quota for standalone research/image/tool endpoints. Premium is a manual admin assignment, not a payment integration. Run with authentication enabled and one application worker; JSON storage is not a multi-worker distributed quota store. Back up the data directory before upgrading. Use existing startup instructions in README.md. Restart the server and hard-refresh the browser after replacing code. Do not overwrite your live data folder.
