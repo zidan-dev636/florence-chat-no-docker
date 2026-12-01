@@ -29,6 +29,14 @@ def read_byte_limit_env(name: str, default: int) -> int:
     return limit
 
 
+def membership_upload_max_bytes(request) -> int:
+    from src.auth_helpers import effective_user
+    manager = getattr(request.app.state, "auth_manager", None)
+    if manager is not None and manager.is_configured:
+        return manager.upload_max_bytes(effective_user(request))
+    return get_chat_upload_max_bytes()
+
+
 def get_chat_upload_max_bytes() -> int:
     return read_byte_limit_env(CHAT_UPLOAD_MAX_BYTES_ENV, DEFAULT_CHAT_UPLOAD_MAX_BYTES)
 

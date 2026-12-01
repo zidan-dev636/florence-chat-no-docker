@@ -270,6 +270,17 @@ export function removePending(idx) {
 export async function uploadPending(opts = {}) {
   if (pendingFiles.length === 0) return [];
   _lastUploadCancelled = false;
+  try {
+    const response = await fetch(`${API_BASE}/api/auth/status`, {credentials:'same-origin', cache:'no-store'});
+    if (response.ok) {
+      const {upload_max_bytes} = await response.json();
+      const oversized = pendingFiles.find(f => upload_max_bytes > 0 && f.size > upload_max_bytes);
+      if (oversized) {
+        _showToast(`${oversized.name}: maximum file size is ${upload_max_bytes / 1048576} MB`);
+        return [];
+      }
+    }
+  } catch (_) { /* Server always enforces the limit. */ }
 
   // The message bubble is shown immediately, but the upload can take a moment —
   // dim the chips and overlay a whirlpool so it's clear the files are still
@@ -301,7 +312,7 @@ export async function uploadPending(opts = {}) {
     if (_uploadAbortCtrl && !_uploadAbortCtrl.signal.aborted) {
       try { _uploadAbortCtrl.abort(); } catch (_) {}
     }
-  }, 120000);
+  }, Math.max(120000, Math.ceil(pendingFiles.reduce((n, f) => n + f.size, 0) / 65536) * 1000));
 
   try {
     const res = await fetch(`${API_BASE}/api/upload`, {

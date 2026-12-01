@@ -61,6 +61,25 @@ async function loadUsers() {
         await loadUsers();
       } catch { uiModule.showError('Failed to save default limits'); }
     });
+    const uploads = document.createElement('div');
+    uploads.className = 'admin-user-row';
+    uploads.innerHTML = `<div style="font-weight:600">Maximum file upload size (per file)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0">
+      <label>Regular <input type="number" min="1" max="102400" data-upload="regular" value="${Number(data.upload_defaults.regular)}" style="width:90px"> MB</label>
+      <label>Premium <input type="number" min="1" max="102400" data-upload="premium" value="${Number(data.upload_defaults.premium)}" style="width:90px"> MB</label>
+      <button class="admin-btn-sm" data-save-upload>Save upload limits</button></div>
+      <div style="font-size:11px;opacity:.7">1024 MB = 1 GB. Changes apply immediately to all users in each plan.</div>`;
+    list.appendChild(uploads);
+    uploads.querySelector('[data-save-upload]').addEventListener('click', async () => {
+      const regular = uploads.querySelector('[data-upload="regular"]');
+      const premium = uploads.querySelector('[data-upload="premium"]');
+      if (![regular,premium].every(x => x.value !== '' && x.checkValidity() && Number.isInteger(Number(x.value)))) return uiModule.showError('Enter valid upload limits (1–102400 MB)');
+      try {
+        const r = await fetch('/api/auth/upload-defaults', {method:'PUT', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify({regular:Number(regular.value), premium:Number(premium.value)})});
+        if (!r.ok) throw Error();
+        await loadUsers();
+      } catch { uiModule.showError('Failed to save upload limits'); }
+    });
     const filter = document.createElement('input');
     filter.placeholder = 'Search username or membership…';
     filter.style.cssText = 'width:100%;margin:8px 0;';

@@ -1135,7 +1135,7 @@ class UploadHandler:
             logger.error(f"Failed to get upload stats: {e}")
             return {"error": str(e)}
     
-    def save_upload(self, u: UploadFile, client_ip: str, owner: str = None) -> dict:
+    def save_upload(self, u: UploadFile, client_ip: str, owner: str = None, max_bytes: int | None = None) -> dict:
         """Save uploaded file with enhanced security and organization."""
         # Rate limiting
         now = time.time()
@@ -1169,10 +1169,11 @@ class UploadHandler:
         if file_size == 0:
             raise HTTPException(400, "File is empty")
             
-        if file_size > self.max_upload_size:
+        limit = self.max_upload_size if max_bytes is None else max_bytes
+        if file_size > limit:
             raise HTTPException(
-                status_code=400,
-                detail=f"File size exceeds {format_byte_limit(self.max_upload_size)} limit"
+                status_code=413,
+                detail=f"File size exceeds {format_byte_limit(limit)} limit"
             )
         
         # Get original filename and sanitize it

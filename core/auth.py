@@ -381,6 +381,23 @@ class AuthManager:
     def membership_defaults(self):
         return {"regular": 50, "premium": 500, **self._config.get("membership_defaults", {})}
 
+    def upload_defaults(self):
+        return {"regular": 10, "premium": 1024, **self._config.get("upload_defaults", {})}
+
+    def upload_max_bytes(self, username):
+        user = self.users.get(username, {})
+        limits = self.upload_defaults()
+        mb = max(limits.values()) if user.get("is_admin") else limits.get(user.get("membership", "regular"), limits["regular"])
+        return mb * 1024 * 1024
+
+    def set_upload_defaults(self, regular, premium, actor):
+        with self._config_lock:
+            if not self.is_admin(actor):
+                return False
+            self._config["upload_defaults"] = {"regular": regular, "premium": premium}
+            self._save()
+            return True
+
     def membership_info(self, username):
         user = self.users.get(username, {})
         plan = user.get("membership", "regular")

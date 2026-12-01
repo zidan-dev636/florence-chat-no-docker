@@ -285,10 +285,19 @@ def setup_upload_routes(upload_handler):
                 detail=f"Maximum concurrent uploads ({upload_handler.max_concurrent_uploads}) exceeded"
             )
         
+        from src.upload_limits import membership_upload_max_bytes, format_byte_limit
+        limit = membership_upload_max_bytes(request)
+        # Check every file before saving any of the batch.
+        for u in files:
+            u.file.seek(0, 2)
+            size = u.file.tell()
+            u.file.seek(0)
+            if size > limit:
+                raise HTTPException(413, f"{u.filename}: maximum file size is {format_byte_limit(limit)}")
         for u in files:
             try:
                 owner = effective_user(request)
-                meta = upload_handler.save_upload(u, client_ip, owner=owner)
+                meta = upload_handler.save_upload(u, client_ip, owner=owner, max_bytes=limit)
                 gallery_id = _promote_chat_image_to_gallery(meta, owner, session_id)
                 item = {
                     "id": meta["id"],

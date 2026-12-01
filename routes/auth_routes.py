@@ -85,6 +85,10 @@ class MembershipRequest(BaseModel):
     membership: Literal["regular", "premium"]
     limit_override: Optional[conint(strict=True, ge=0, le=1000000)] = None
 
+class UploadDefaultsRequest(BaseModel):
+    regular: conint(strict=True, ge=1, le=102400)
+    premium: conint(strict=True, ge=1, le=102400)
+
 class MembershipDefaultsRequest(BaseModel):
     regular: conint(strict=True, ge=0, le=1000000)
     premium: conint(strict=True, ge=0, le=1000000)
@@ -196,6 +200,7 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
             if u:
                 result["privileges"] = auth_manager.get_privileges(u)
                 result.update(auth_manager.membership_info(u))
+                result["upload_max_bytes"] = auth_manager.upload_max_bytes(u)
         except Exception:
             pass
         return result
@@ -284,7 +289,14 @@ def setup_auth_routes(auth_manager: AuthManager) -> APIRouter:
         user = _get_current_user(request)
         if not user or not auth_manager.is_admin(user):
             raise HTTPException(403, "Admin only")
-        return {"users": auth_manager.list_users(), "membership_defaults": auth_manager.membership_defaults()}
+        return {"users": auth_manager.list_users(), "membership_defaults": auth_manager.membership_defaults(), "upload_defaults": auth_manager.upload_defaults()}
+
+    @router.put("/upload-defaults")
+    async def update_upload_defaults(body: UploadDefaultsRequest, request: Request):
+        actor = _get_current_user(request)
+        if not actor or not auth_manager.set_upload_defaults(body.regular, body.premium, actor):
+            raise HTTPException(403, "Admin only")
+        return {"ok": True, "upload_defaults": auth_manager.upload_defaults()}
 
     @router.put("/membership-defaults")
     async def update_membership_defaults(body: MembershipDefaultsRequest, request: Request):

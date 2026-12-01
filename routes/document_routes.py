@@ -258,7 +258,8 @@ def setup_document_routes(session_manager, upload_handler=None) -> APIRouter:
 
         client_ip = request.client.host if request.client else "unknown"
         try:
-            meta = upload_handler.save_upload(file, client_ip, owner=user)
+            from src.upload_limits import membership_upload_max_bytes
+            meta = upload_handler.save_upload(file, client_ip, owner=user, max_bytes=membership_upload_max_bytes(request))
         except HTTPException:
             raise
         except Exception as e:
